@@ -16,6 +16,7 @@
 */
 #import <CoreGraphics/CGSServerSPI.h>
 #import <CoreGraphics/CGWindowPrivate.h>
+#include <mach/message.h>
 #include <math.h>
 #include <pthread.h>
 #import <CoreGraphics/CoreGraphicsPrivate.h>
@@ -74,6 +75,21 @@ CGError CGSSetWindowAlpha(CGSConnectionID connection, CGSWindowID windowID,
 
     // GUESS: clamp to the NSWindow.alphaValue range (NaN becomes 0).
     [window setAlphaValue: fmin(fmax(alpha, 0.0), 1.0)];
+    return kCGErrorSuccess;
+}
+
+// The display servers Darling draws through offer no background blur for a window, so the radius
+// has no visible effect.
+// QUIRK: the window and the radius are not checked: any window id and any radius succeed, also
+// for windows that do not exist or were released. An unknown connection (including 0) returns
+// MACH_SEND_INVALID_DEST (0x10000003) instead of a kCGError code. Not documented. Evidence:
+// black-box observation on macOS 15.8.3, arm64 and x86_64 (tier 2).
+// Test: tests/coregraphics-cgs-window-background-blur.c (test_quirk_blur_unknown_window,
+// test_quirk_blur_invalid_connection).
+CGError CGSSetWindowBackgroundBlurRadius(CGSConnectionID connection, CGSWindowID windowID, int radius)
+{
+    if (_CGSConnectionForID(connection) == nil)
+        return (CGError) MACH_SEND_INVALID_DEST;
     return kCGErrorSuccess;
 }
 
