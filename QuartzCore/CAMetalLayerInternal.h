@@ -2,6 +2,7 @@
  * This file is part of Darling.
  *
  * Copyright (C) 2022 Darling developers
+ * Copyright (C) 2026 Marco Rolappe
  *
  * Darling is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -122,6 +123,9 @@ namespace IndiumKit {
 	id _attemptedSubwindow;
 	id _attemptedDevice;
 	BOOL _attemptedPlane;
+	// Whether the last attempt at a swapchain failed only because the drawables did not have the surface's
+	// size, which can come to fit without a property of the layer changing (the window learns its scale).
+	BOOL _awaitsSurfaceSize;
 	// Whether the layer, where it is in its tree, may be shown on a native surface of its own above the
 	// composited tree (CALayerCanPresentOnOwnPlane). Decided by every render pass, on the main thread.
 	BOOL _planeAllowed;
