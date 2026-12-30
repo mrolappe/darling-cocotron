@@ -1449,6 +1449,12 @@ static CFStringRef defaultColorspaceName(MTLPixelFormat pixelFormat)
 	[provider release];
 }
 
+- (BOOL)drawablesFitSurfaceOfWindow: (id<CAMetalLayerSurfaceProvider>)window
+{
+	const CGSize pixelSize = [window pixelSizeForMetalSurfaceFrame: [self frameInContext]];
+	return fabs(pixelSize.width - _drawableSize.width) < 1 && fabs(pixelSize.height - _drawableSize.height) < 1;
+}
+
 // Sets up, keeps in step with the layer's properties, or drops the swapchain, and says whether the layer
 // presents through one. Called without the drawable lock held. It presents through a swapchain when the
 // layer may be on a plane of its own (nothing is drawn over it, see -prepareRender), the context's native
@@ -1458,6 +1464,7 @@ static CFStringRef defaultColorspaceName(MTLPixelFormat pixelFormat)
 {
 	auto scMutex = swapchainTransitionMutex(self);
 	std::unique_lock<std::recursive_mutex> scLock(*scMutex);
+	_awaitsSurfaceSize = NO;
 
 	// Window-system surface providers (X11/Wayland) and CALayer::_context require main-thread
 	// access. If settings changed off the main thread, tear down safely and let the next
@@ -1512,8 +1519,8 @@ static CFStringRef defaultColorspaceName(MTLPixelFormat pixelFormat)
 
 	// A swapchain cannot give drawables of any other size than its window's, so a layer that asks for
 	// another (a drawableSize that differs from the view's size in pixels) is left to the OpenGL path.
-	CGSize pixelSize = [subwindow pixelSizeForMetalSurfaceFrame: frame];
-	if (fabs(pixelSize.width - _drawableSize.width) >= 1 || fabs(pixelSize.height - _drawableSize.height) >= 1) {
+	if (![self drawablesFitSurfaceOfWindow: subwindow]) {
+		_awaitsSurfaceSize = YES;
 		if (swapchain) {
 			swapchain.reset();
 			[self tearDownSwapchain];
@@ -2000,10 +2007,11 @@ static CFStringRef defaultColorspaceName(MTLPixelFormat pixelFormat)
 	} else {
 		// The layer's context gets its native window after the layer was configured, so the first render
 		// pass in a window is where a swapchain can be set up; it is tried again when the window or the
-		// device changes, or when the layer becomes uncovered.
+		// device changes, when the layer becomes uncovered, or when the drawables come to fit its surface.
 		id subwindow = [context subwindow];
 		if (subwindow != nil && _planeAllowed &&
-		    (subwindow != _attemptedSubwindow || _device != _attemptedDevice || !_attemptedPlane)) {
+		    (subwindow != _attemptedSubwindow || _device != _attemptedDevice || !_attemptedPlane ||
+		     (_awaitsSurfaceSize && [self drawablesFitSurfaceOfWindow: subwindow]))) {
 			_attemptedSubwindow = subwindow;
 			_attemptedDevice = _device;
 			_attemptedPlane = YES;
