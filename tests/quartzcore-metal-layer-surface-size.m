@@ -1,4 +1,6 @@
 /*
+ * Copyright (C) 2026 Marco Rolappe
+ *
  * Darling shows a Metal layer on a native surface of its own only while the
  * drawables have that surface's size in pixels, and composites it with the
  * window's layers otherwise. The surface can come to fit the drawables without
