@@ -1,4 +1,6 @@
 /*
+ * Copyright (C) 2026 Marco Rolappe
+ *
  * geometryFlipped moves a layer's sublayers, not its drawable: the top rows of a
  * Metal drawable stay at the visual top (observed on macOS 26.1, see
  * quartzcore-metal-layer-flipped-opaque.m). A flipped view's Metal layer with
